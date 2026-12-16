@@ -97,7 +97,7 @@ public class IotSyncService {
     }
 
     private IotSyncDto syncImageAssets(Integer familyId, Integer lastLogId, List<IotFamilyMemberDto> members) {
-        List<MediaLog> logs = mediaLogRepository.findByGroupIdAndIdGreaterThan(familyId, lastLogId);
+        List<MediaLog> logs = mediaLogRepository.findByGroupIdAndIdGreaterThanOrderByIdAsc(familyId, lastLogId);
         if (logs.isEmpty()) {
             return createEmptySyncDto(lastLogId, members);
         }

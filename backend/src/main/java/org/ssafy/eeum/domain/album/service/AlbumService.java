@@ -69,7 +69,7 @@ public class AlbumService {
          */
         @Transactional
         public void addPhoto(Integer familyId, User user, AlbumRequestDTO request) {
-                Family family = getFamilyOrThrow(familyId);
+                Family family = lockFamilyForAlbumUpdate(familyId);
                 MediaAsset asset = createMediaAsset(family, user, request);
 
                 albumRepository.save(asset);
@@ -87,7 +87,7 @@ public class AlbumService {
          */
         @Transactional
         public void addPhotos(Integer familyId, User user, List<AlbumRequestDTO> requests) {
-                Family family = getFamilyOrThrow(familyId);
+                Family family = lockFamilyForAlbumUpdate(familyId);
 
                 List<MediaAsset> assets = requests.stream()
                                 .map(request -> createMediaAsset(family, user, request))
@@ -127,7 +127,7 @@ public class AlbumService {
          */
         @Transactional
         public void updatePhoto(Integer photoId, AlbumRequestDTO request) {
-                MediaAsset asset = getMediaAssetOrThrow(photoId);
+                MediaAsset asset = lockPhotoForAlbumUpdate(photoId);
 
                 asset.update(request.getTakenAt(), request.getDescription());
                 saveLog(asset.getFamily().getId(), asset.getId(), ActionType.UPDATE);
@@ -143,7 +143,7 @@ public class AlbumService {
          */
         @Transactional
         public void deletePhoto(Integer photoId, Integer requesterUserId) {
-                MediaAsset asset = getMediaAssetOrThrow(photoId);
+                MediaAsset asset = lockPhotoForAlbumUpdate(photoId);
                 Family family = asset.getFamily();
                 User requester = getUserOrThrow(requesterUserId);
 
@@ -202,8 +202,17 @@ public class AlbumService {
                                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         }
 
-        private MediaAsset getMediaAssetOrThrow(Integer photoId) {
-                return albumRepository.findById(photoId)
+        private Family lockFamilyForAlbumUpdate(Integer familyId) {
+                return familyRepository.findByIdForAlbumUpdate(familyId)
+                                .orElseThrow(() -> new CustomException(ErrorCode.FAMILY_NOT_FOUND));
+        }
+
+        private MediaAsset lockPhotoForAlbumUpdate(Integer photoId) {
+                Integer familyId = albumRepository.findFamilyIdByPhotoId(photoId)
+                                .orElseThrow(() -> new CustomException(ErrorCode.ENTITY_NOT_FOUND));
+                lockFamilyForAlbumUpdate(familyId);
+                // Use a current read in case the photo was deleted while waiting for the family lock.
+                return albumRepository.findByIdForAlbumUpdate(photoId, familyId)
                                 .orElseThrow(() -> new CustomException(ErrorCode.ENTITY_NOT_FOUND));
         }
 

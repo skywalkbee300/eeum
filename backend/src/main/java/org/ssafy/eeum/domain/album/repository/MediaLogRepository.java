@@ -18,5 +18,5 @@ public interface MediaLogRepository extends JpaRepository<MediaLog, Integer> {
      * @param lastLogId 기준이 되는 로그 ID
      * @return 미디어 로그 리스트
      */
-    List<MediaLog> findByGroupIdAndIdGreaterThan(Integer groupId, Integer lastLogId);
+    List<MediaLog> findByGroupIdAndIdGreaterThanOrderByIdAsc(Integer groupId, Integer lastLogId);
 }
